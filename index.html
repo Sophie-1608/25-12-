@@ -1,0 +1,1209 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#173f35" />
+    <title>Mon calendrier de l’Avent</title>
+    <script>
+      (() => {
+        try {
+          const saved = JSON.parse(localStorage.getItem("avent-calendar-v1") || "{}");
+          const alreadyStarted = Array.isArray(saved.opened) && saved.opened.length > 0;
+          const alreadySeen = localStorage.getItem("avent-calendar-welcome-v1") === "true";
+          if (!alreadyStarted && !alreadySeen) {
+            document.documentElement.classList.add("show-welcome");
+          }
+        } catch {
+          document.documentElement.classList.add("show-welcome");
+        }
+      })();
+    </script>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --pine: #173f35;
+        --ink: #26352f;
+        --line: #e9dfcc;
+        --shadow: 0 14px 40px rgba(20, 45, 36, 0.13);
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family:
+          system-ui,
+          -apple-system,
+          BlinkMacSystemFont,
+          "Segoe UI",
+          sans-serif;
+        background: #171b2b;
+        color: var(--ink);
+      }
+      main {
+        position: relative;
+        z-index: 1;
+        width: min(100% - 32px, 1000px);
+        margin: 0 auto;
+        padding: 36px 0 46px;
+      }
+      header {
+        position: relative;
+        overflow: hidden;
+        text-align: center;
+        background: linear-gradient(130deg, #173f35, #245b49 68%, #326b55);
+        color: #fffaf0;
+        border-radius: 24px;
+        padding: 28px 24px 24px;
+        box-shadow: var(--shadow);
+      }
+      header:before,
+      header:after {
+        content: "✦";
+        position: absolute;
+        color: rgba(255, 250, 240, 0.22);
+        font-size: 28px;
+        pointer-events: none;
+      }
+      header:before {
+        top: 19px;
+        left: 8%;
+      }
+      header:after {
+        right: 9%;
+        bottom: 18px;
+        font-size: 20px;
+      }
+      .eyebrow {
+        font-size: 12px;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #ead5aa;
+        font-weight: 700;
+        margin: 0 0 8px;
+      }
+      h1 {
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: clamp(32px, 5vw, 48px);
+        line-height: 1.1;
+        letter-spacing: -0.03em;
+        margin: 0 0 8px;
+        color: #fffaf0;
+      }
+      .intro {
+        font-size: 15px;
+        line-height: 1.5;
+        color: #f1eadd;
+        margin: 0 auto;
+        max-width: 530px;
+      }
+      .status-row {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-top: 19px;
+      }
+      .pill {
+        min-height: 34px;
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 6px 12px;
+        border: 1px solid rgba(255, 250, 240, 0.28);
+        border-radius: 999px;
+        background: rgba(255, 250, 240, 0.09);
+        font-size: 13px;
+        color: #fffaf0;
+      }
+      .pill strong {
+        font-weight: 750;
+        color: #f3d89f;
+      }
+      .backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+        overflow: hidden;
+        pointer-events: none;
+      }
+      .backdrop img {
+        position: absolute;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: center;
+      }
+      .backdrop-shade {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(rgba(20, 18, 36, 0.44), rgba(19, 22, 31, 0.52));
+      }
+      .snowfall {
+        position: fixed;
+        inset: 0;
+        z-index: 2;
+        overflow: hidden;
+        pointer-events: none;
+      }
+      .snowflake {
+        position: absolute;
+        top: -18px;
+        color: rgba(255, 255, 255, 0.68);
+        font-family: system-ui, sans-serif;
+        font-size: var(--flake-size, 13px);
+        line-height: 1;
+        text-shadow: 0 0 8px rgba(255, 255, 255, 0.5);
+        will-change: transform, opacity;
+        animation: snowfall var(--fall-time, 10s) linear forwards;
+      }
+      @keyframes snowfall {
+        0% {
+          transform: translate3d(0, -4vh, 0) rotate(0);
+          opacity: 0;
+        }
+        12% {
+          opacity: var(--flake-opacity, 0.55);
+        }
+        86% {
+          opacity: var(--flake-opacity, 0.55);
+        }
+        100% {
+          transform: translate3d(var(--drift, 30px), 108vh, 0) rotate(280deg);
+          opacity: 0;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .snowfall {
+          display: none;
+        }
+      }
+      main h2 {
+        font-size: 17px;
+        margin: 26px 2px 12px;
+        color: #fffaf0;
+        letter-spacing: -0.01em;
+        text-shadow: 0 1px 5px rgba(15, 20, 30, 0.72);
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        gap: 12px;
+      }
+      .door {
+        position: relative;
+        min-height: 102px;
+        border: 1px solid #d7c5a3;
+        border-radius: 15px;
+        background: linear-gradient(145deg, #b34d47, #913a38);
+        color: #fffaf0;
+        box-shadow: 0 3px 8px rgba(70, 45, 31, 0.12);
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-direction: column;
+        gap: 4px;
+        transition:
+          transform 0.18s ease,
+          box-shadow 0.18s ease,
+          background 0.18s ease;
+        text-align: center;
+        padding: 10px;
+        overflow: hidden;
+      }
+      .door:before {
+        content: "";
+        position: absolute;
+        inset: 6px;
+        border: 1px solid rgba(255, 244, 220, 0.25);
+        border-radius: 10px;
+        pointer-events: none;
+      }
+      .door:hover:not(:disabled),
+      .door:focus-visible:not(:disabled) {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 18px rgba(70, 45, 31, 0.2);
+      }
+      .door:focus-visible {
+        outline: 3px solid #253e35;
+        outline-offset: 3px;
+      }
+      .number {
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: 29px;
+        line-height: 1;
+        font-weight: 700;
+        color: #fff8e8;
+      }
+      .door small {
+        font-size: 11px;
+        letter-spacing: 0.02em;
+        color: #f4dfbf;
+      }
+      .door .date {
+        font-size: 12px;
+        font-weight: 700;
+        color: #ffe7b4;
+      }
+      .door .status {
+        font-size: 10px;
+      }
+      .door.locked .date {
+        color: #4d5e55;
+      }
+      .door.opened .date {
+        color: #e2ebdd;
+      }
+      .door:disabled {
+        cursor: not-allowed;
+        filter: none;
+        opacity: 1;
+        box-shadow: none;
+      }
+      .door.locked {
+        background: linear-gradient(145deg, #d9d2c4, #c8c0b1);
+        border-color: #c9bfaf;
+        color: #59665d;
+      }
+      .door.locked .number {
+        color: #4d5e55;
+      }
+      .door.locked small {
+        color: #5e6a62;
+      }
+      .door.opened {
+        background: linear-gradient(145deg, #326c53, #21513f);
+        border-color: #9fb49c;
+        cursor: pointer;
+      }
+      .door.opened small {
+        color: #dce9d6;
+      }
+      .door.next {
+        box-shadow:
+          0 0 0 3px #e0bc73,
+          0 6px 16px rgba(70, 45, 31, 0.18);
+      }
+      .door.reveal {
+        z-index: 2;
+        animation: door-unlock 2.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+      }
+      .door.reveal::after {
+        content: "✨";
+        position: absolute;
+        top: 5px;
+        right: 9px;
+        color: #fff0b8;
+        font-size: 20px;
+        line-height: 1;
+        text-shadow: 0 0 10px #ffe7a6;
+        pointer-events: none;
+        animation: door-sparkle 2.4s ease-out both;
+      }
+      @keyframes door-unlock {
+        0% {
+          transform: scale(0.92) rotateY(-10deg);
+          filter: brightness(0.9);
+          box-shadow: 0 0 0 0 rgba(214, 173, 104, 0);
+        }
+        38% {
+          transform: scale(1.08) rotateY(7deg);
+          filter: brightness(1.24);
+          box-shadow:
+            0 0 0 6px rgba(214, 173, 104, 0.86),
+            0 0 32px rgba(255, 228, 168, 0.96);
+        }
+        68% {
+          transform: scale(1.035) rotateY(-3deg);
+          filter: brightness(1.08);
+          box-shadow:
+            0 0 0 4px rgba(214, 173, 104, 0.62),
+            0 0 20px rgba(255, 228, 168, 0.65);
+        }
+        100% {
+          transform: scale(1) rotateY(0);
+          filter: none;
+          box-shadow: 0 3px 8px rgba(70, 45, 31, 0.12);
+        }
+      }
+      @keyframes door-sparkle {
+        0%,
+        20% {
+          opacity: 0;
+          transform: scale(0.25) rotate(-20deg);
+        }
+        48% {
+          opacity: 1;
+          transform: scale(1.35) rotate(15deg);
+        }
+        100% {
+          opacity: 0;
+          transform: scale(0.7) rotate(45deg) translateY(-5px);
+        }
+      }
+      .note {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        margin: 18px 2px 0;
+        padding: 12px 14px;
+        border: 1px solid var(--line);
+        border-radius: 13px;
+        background: #fffdf8;
+        color: #59675f;
+        font-size: 13px;
+        line-height: 1.5;
+      }
+      .note .icon {
+        font-size: 17px;
+        line-height: 1.1;
+      }
+      .note strong {
+        color: #324b3d;
+      }
+      .reward {
+        display: none;
+        margin: 20px 0 0;
+        padding: 20px 22px;
+        border: 1px solid #d4c399;
+        border-radius: 17px;
+        background: linear-gradient(135deg, #fffaf0, #f8f0df);
+        box-shadow: 0 4px 14px rgba(60, 48, 31, 0.07);
+        animation: arrive 0.25s ease-out;
+      }
+      .reward.show {
+        display: block;
+      }
+      .reward .label {
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.14em;
+        color: #8a6b39;
+        font-weight: 750;
+        margin: 0 0 6px;
+      }
+      .reward h3 {
+        font-family: Georgia, serif;
+        font-size: 24px;
+        color: var(--pine);
+        margin: 0 0 6px;
+      }
+      .reward p {
+        font-size: 15px;
+        line-height: 1.55;
+        color: #4b5751;
+        margin: 0;
+      }
+      footer {
+        text-align: center;
+        color: #fffaf0;
+        font-size: 12px;
+        margin-top: 17px;
+        text-shadow: 0 1px 4px rgba(15, 20, 30, 0.8);
+      }
+      @keyframes arrive {
+        from {
+          opacity: 0;
+          transform: translateY(6px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+      html.show-welcome,
+      html.show-welcome body {
+        overflow: hidden;
+      }
+      .welcome-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 20;
+        display: none;
+        place-items: center;
+        overflow: hidden;
+        padding: 24px;
+        color: #fffaf0;
+        text-align: center;
+        background:
+          radial-gradient(ellipse at 50% 38%, rgba(255, 255, 255, 0.08), transparent 48%),
+          repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.035) 0 2px, transparent 2px 18px),
+          linear-gradient(140deg, #173f35, #245b49 52%, #7b3338);
+      }
+      html.show-welcome .welcome-overlay {
+        display: grid;
+      }
+      .welcome-overlay::before {
+        position: absolute;
+        inset: -20%;
+        content: "";
+        pointer-events: none;
+        background:
+          linear-gradient(
+            90deg,
+            transparent 47%,
+            rgba(224, 188, 115, 0.3) 47% 53%,
+            transparent 53%
+          ),
+          linear-gradient(0deg, transparent 47%, rgba(224, 188, 115, 0.3) 47% 53%, transparent 53%);
+        transform: rotate(-15deg) scale(1.35);
+      }
+      .welcome-card {
+        position: relative;
+        z-index: 1;
+        width: min(100%, 440px);
+        padding: 28px 22px 22px;
+        border: 1px solid rgba(236, 211, 158, 0.55);
+        border-radius: 26px;
+        background: linear-gradient(145deg, rgba(23, 63, 53, 0.96), rgba(18, 43, 39, 0.96));
+        box-shadow: 0 24px 70px rgba(0, 0, 0, 0.38);
+      }
+      .welcome-kicker {
+        margin: 0 0 7px;
+        color: #ead5aa;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+      }
+      .welcome-title:focus {
+        outline: none;
+      }
+      .welcome-title {
+        margin: 0;
+        color: #fffaf0;
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: clamp(27px, 6vw, 38px);
+        line-height: 1.12;
+      }
+      .gift-trigger {
+        position: relative;
+        display: block;
+        width: min(250px, 76vw);
+        height: 260px;
+        margin: 8px auto 0;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        color: inherit;
+        cursor: pointer;
+        font: inherit;
+        animation: gift-float 3.6s ease-in-out infinite;
+      }
+      .gift-trigger:focus-visible {
+        border-radius: 18px;
+        outline: 3px solid #f3d89f;
+        outline-offset: 4px;
+      }
+      .gift-box-body {
+        position: absolute;
+        z-index: 1;
+        bottom: 10%;
+        left: 22%;
+        width: 56%;
+        height: 52%;
+        border: 2px solid rgba(255, 240, 210, 0.38);
+        border-radius: 8px 8px 14px 14px;
+        background: linear-gradient(135deg, #b34d47, #87333b);
+        box-shadow: 0 15px 28px rgba(0, 0, 0, 0.3);
+      }
+      .gift-box-lid {
+        position: absolute;
+        z-index: 3;
+        bottom: 60%;
+        left: 17%;
+        width: 66%;
+        height: 14%;
+        border: 2px solid rgba(255, 240, 210, 0.48);
+        border-radius: 8px;
+        background: linear-gradient(135deg, #c75c50, #9d373c);
+        box-shadow: 0 6px 12px rgba(0, 0, 0, 0.2);
+        transform-origin: 12% 95%;
+      }
+      .gift-ribbon-vertical {
+        position: absolute;
+        z-index: 4;
+        bottom: 10%;
+        left: 47%;
+        width: 6%;
+        height: 65%;
+        background: linear-gradient(90deg, #d7ad68, #f3d89f, #c99b53);
+      }
+      .gift-ribbon-horizontal {
+        position: absolute;
+        z-index: 4;
+        bottom: 61%;
+        left: 17%;
+        width: 66%;
+        height: 8%;
+        background: linear-gradient(180deg, #f3d89f, #c99b53);
+      }
+      .gift-bow {
+        position: absolute;
+        z-index: 5;
+        top: 1%;
+        left: 50%;
+        width: 108px;
+        height: 58px;
+        animation: bow-wiggle 5.5s ease-in-out infinite;
+        transform: translateX(-50%);
+      }
+      .bow-loop {
+        position: absolute;
+        top: 13px;
+        width: 48px;
+        height: 34px;
+        border: 4px solid #f3d89f;
+        border-radius: 80% 18% 75% 20%;
+        background: linear-gradient(135deg, #e6c477, #b98b48);
+      }
+      .bow-loop-left {
+        left: 5px;
+        transform: rotate(28deg);
+      }
+      .bow-loop-right {
+        right: 5px;
+        transform: scaleX(-1) rotate(28deg);
+      }
+      .bow-knot {
+        position: absolute;
+        top: 23px;
+        left: 45px;
+        width: 19px;
+        height: 19px;
+        border: 3px solid #f3d89f;
+        border-radius: 50%;
+        background: #c99b53;
+      }
+      .gift-label {
+        position: absolute;
+        z-index: 5;
+        right: 0;
+        bottom: 25%;
+        left: 0;
+        color: #fff8e8;
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: 23px;
+        font-weight: 700;
+        text-shadow: 0 2px 8px rgba(48, 22, 20, 0.65);
+      }
+      .welcome-hint {
+        margin: 0;
+        color: #f1eadd;
+        font-size: 13px;
+        line-height: 1.5;
+      }
+      .welcome-overlay.is-opening {
+        animation: welcome-fade 1.1s ease 0.9s forwards;
+      }
+      .gift-trigger.is-opening {
+        animation: none;
+      }
+      .gift-trigger.is-opening .gift-box-lid {
+        animation: lid-open 1.55s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+      }
+      .gift-trigger.is-opening .gift-bow {
+        animation: bow-open 1.4s ease-out forwards;
+      }
+      .gift-trigger.is-opening .gift-box-body,
+      .gift-trigger.is-opening .gift-ribbon-vertical,
+      .gift-trigger.is-opening .gift-ribbon-horizontal {
+        animation: box-open 1.35s ease-in 0.35s forwards;
+      }
+      .gift-trigger.is-opening .gift-label {
+        animation: label-open 0.6s ease-out 0.15s forwards;
+      }
+      @keyframes gift-float {
+        0%,
+        100% {
+          transform: translateY(0);
+        }
+        50% {
+          transform: translateY(-7px);
+        }
+      }
+      @keyframes bow-wiggle {
+        0%,
+        88%,
+        100% {
+          transform: translateX(-50%) rotate(0);
+        }
+        91% {
+          transform: translateX(-50%) rotate(-9deg);
+        }
+        94% {
+          transform: translateX(-50%) rotate(8deg);
+        }
+        97% {
+          transform: translateX(-50%) rotate(-4deg);
+        }
+      }
+      @keyframes lid-open {
+        to {
+          transform: translate(-20px, -92px) rotate(-28deg);
+          opacity: 0;
+        }
+      }
+      @keyframes bow-open {
+        to {
+          transform: translate(-50%, -90px) rotate(18deg);
+          opacity: 0;
+        }
+      }
+      @keyframes box-open {
+        to {
+          transform: scale(0.72) translateY(18px);
+          opacity: 0;
+        }
+      }
+      @keyframes label-open {
+        to {
+          transform: translateY(-24px);
+          opacity: 0;
+        }
+      }
+      @keyframes welcome-fade {
+        to {
+          visibility: hidden;
+          opacity: 0;
+        }
+      }
+      @media (max-width: 680px) {
+        main {
+          width: min(100% - 24px, 520px);
+          padding: 18px 0 30px;
+        }
+        header {
+          border-radius: 19px;
+          padding: 24px 16px 20px;
+        }
+        .grid {
+          grid-template-columns: repeat(4, minmax(0, 1fr));
+          gap: 9px;
+        }
+        .door {
+          min-height: 82px;
+          border-radius: 13px;
+        }
+        .number {
+          font-size: 25px;
+        }
+        .door small {
+          font-size: 10px;
+        }
+        .door .date {
+          font-size: 10px;
+        }
+        .door .status {
+          font-size: 9px;
+        }
+        .reward {
+          padding: 18px;
+        }
+      }
+      @media (max-width: 360px) {
+        .grid {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+        .door {
+          min-height: 77px;
+        }
+      }
+      @media (max-width: 420px) {
+        .welcome-card {
+          padding: 24px 16px 18px;
+        }
+        .gift-trigger {
+          height: 238px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          scroll-behavior: auto !important;
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.01ms !important;
+        }
+      }
+      @media (prefers-color-scheme: dark) {
+        body {
+          background: #171c19;
+          color: #f0eee8;
+        }
+        .note {
+          background: #202722;
+          border-color: #3c4940;
+          color: #d0d6cf;
+        }
+        .note strong {
+          color: #e5d2a8;
+        }
+        main h2 {
+          color: #e2eadf;
+        }
+        .reward {
+          background: linear-gradient(135deg, #252a25, #2b3028);
+          border-color: #695d43;
+        }
+        .reward h3 {
+          color: #dfebdf;
+        }
+        .reward p {
+          color: #e2e0d9;
+        }
+        footer {
+          color: #b1b9b2;
+        }
+        .door:focus-visible {
+          outline-color: #efdaa9;
+        }
+        .door.locked {
+          background: linear-gradient(145deg, #434841, #353b36);
+          border-color: #555d54;
+        }
+        .door.locked .number,
+        .door.locked small {
+          color: #d0d5ce;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="backdrop" aria-hidden="true">
+      <img alt="" width="1400" height="788" decoding="async" src="./fond25.webp" />
+      <span class="backdrop-shade"></span>
+    </div>
+    <div class="snowfall" aria-hidden="true"></div>
+    <section
+      class="welcome-overlay"
+      id="welcome-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="welcome-title"
+      aria-describedby="welcome-hint"
+    >
+      <div class="welcome-card">
+        <p class="welcome-kicker">Une petite surprise pour toi</p>
+        <h2 class="welcome-title" id="welcome-title" tabindex="-1">Pour ma Sophie</h2>
+        <button
+          class="gift-trigger"
+          id="open-welcome"
+          type="button"
+          aria-label="Ouvre le cadeau pour découvrir ton calendrier"
+        >
+          <span class="gift-bow" aria-hidden="true">
+            <span class="bow-loop bow-loop-left"></span>
+            <span class="bow-loop bow-loop-right"></span>
+            <span class="bow-knot"></span>
+          </span>
+          <span class="gift-box-body" aria-hidden="true"></span>
+          <span class="gift-box-lid" aria-hidden="true"></span>
+          <span class="gift-ribbon-vertical" aria-hidden="true"></span>
+          <span class="gift-ribbon-horizontal" aria-hidden="true"></span>
+          <span class="gift-label">Ouvre-moi</span>
+        </button>
+        <p class="welcome-hint" id="welcome-hint">
+          Appuie sur le cadeau pour découvrir ton calendrier ✨
+        </p>
+      </div>
+    </section>
+    <main>
+      <header>
+        <p class="eyebrow">Un petit moment pour soi, chaque jour</p>
+        <h1>Calendrier de l’Avent</h1>
+        <p class="intro">
+          Ouvre une nouvelle case, découvre ta surprise, puis laisse la magie patienter 24 heures.
+        </p>
+        <div class="status-row">
+          <span class="pill"
+            >Ouvertes <strong id="progress" aria-live="polite">0 / 24</strong></span
+          >
+          <span class="pill" id="timer-pill"
+            >🎁 <span id="timer" aria-live="off">La première case t’attend</span></span
+          >
+        </div>
+      </header>
+      <h2>Choisis une case</h2>
+      <section
+        class="grid"
+        id="calendar"
+        aria-label="Les 24 cases du calendrier de l’Avent"
+      ></section>
+      <div class="note">
+        <span class="icon" aria-hidden="true">🔒</span
+        ><span
+          ><strong>Une nouvelle case toutes les 24 heures.</strong> Tes cases déjà ouvertes restent
+          accessibles. La progression est mémorisée dans ce navigateur.</span
+        >
+      </div>
+      <section class="reward" id="reward" aria-live="polite" aria-atomic="true">
+        <p class="label" id="reward-label"></p>
+        <h3 id="reward-title"></h3>
+        <p id="reward-text"></p>
+      </section>
+      <footer>À garder en favori pour retrouver tes surprises ✨</footer>
+    </main>
+    <script>
+      (() => {
+        const KEY = "avent-calendar-v1";
+        const COOLDOWN = 24 * 60 * 60 * 1000;
+        const gifts = [
+          [
+            "Notre premier chapitre",
+            "Petite énigme : je suis un jour d’été, le 4ᵉ jour du mois qui suit juin, en " +
+              "2025. Quelle date suis-je ?",
+          ],
+          [
+            "Avant le 26 décembre",
+            "Avant de devenir un couple, qu’est-ce qu’on a fait qui nous a fait grandir peu à peu, à force " +
+              "de parler, de se rapprocher et de partager des moments sérieux et mignons ?",
+          ],
+          [
+            "Ce que je savais déjà",
+            "Avant même qu’on se dise « ensemble », tu prenais déjà une place particulière " +
+              "dans ma vie que rien ne pouvais remplacer. Je suis heureux de tout ce qu’on a construit pas à pas.",
+          ],
+          [
+            "Nos moments à nous",
+            "J’aime qu’on puisse parler sérieusement, se découvrir, puis rire ensemble pour " +
+              "une bêtise qu'on fait en même temps. Tous ces moments font partie de notre histoire.",
+          ],
+          [
+            "Notre façon de nous aimer",
+            "Notre relation n’a pas besoin de ressembler à celle des autres. J’aime notre " +
+              "manière unique de nous aimer, avec nos délires (surtout nos surnoms), notre tendresse et notre " +
+              "complicité.",
+          ],
+          [
+            "Le petit mot mystère",
+            "Petite énigme : quel mot de quatre lettres relie certaines de nos bêtises qui " +
+              "se répondent comme un écho ?",
+          ],
+          [
+            "Le destin a de l’humour",
+            "J’adore quand nos actes débiles se répondent sans qu’on se soit concertés. " +
+              "Parfois, j’ai vraiment l’impression que le destin nous fait un clin d’œil et que tu m'espionnes aussi héhé.",
+          ],
+          [
+            "Deux grands enfants",
+            "J’aime notre côté enfantin et toutes les fois où on peut rire ensemble sans se " +
+              "prendre au sérieux notamment ta manière de me kidnapper😭.",
+          ],
+          [
+            "Une date à retrouver",
+            "Petite énigme : je tombe le lendemain de Noël, en 2025. C’est le jour où on " +
+              "s’est mis ensemble. Quelle date suis-je ?",
+          ],
+          [
+            "Ce qu’on a choisi",
+            "Le 26 décembre, on a donné un nom à ce qu’on construisait déjà depuis des " +
+              "mois. Je suis tellement heureux que ce soit toi et moi pour un avenir lointain.",
+          ],
+          [
+            "Tous tes surnoms",
+            "Ma princesse, mon amour, mon cœur, mon étoile, ma femme… J’aime tous ces " +
+              "surnoms parce que c’est toi que j’appelle au plus profond de mon coeur.",
+          ],
+          [
+            "Le surnom préféré",
+            "Petite énigme : parmi tous mes surnoms, lequel est aussi ton prénom et celui " +
+              "que je préfère dire ?",
+          ],
+          [
+            "Ma Sophie",
+            "Tu es ma Sophie, celle que j’aime derrière tous ces surnoms. Aucun ne remplace " +
+              "la joie de t’appeler par ton prénom.",
+          ],
+          [
+            "Merci d’être là",
+            "Tu prends soin de moi et tu sais me faire sourire. Tu sais me rendre débile, je " +
+              "souris toujours face à toi, et je ne veux jamais tout sa notamment ta manière de me faire bugger.",
+          ],
+          [
+            "Tu me rends meilleur",
+            "Avec toi, j’ai envie d’avancer et de devenir meilleur, sans cesser d’être " +
+              "moi-même. Merci de m’apporter autant , de croire en moi et d'être fière de moi.",
+          ],
+          [
+            "Quand c’est moins simple",
+            "Petite énigme : même quand on traverse un bas, qu’est-ce qu’on refuse de faire " +
+              "l’un à l’autre ?",
+          ],
+          [
+            "On est une équipe",
+            "Même quand tout n’est pas simple, j’aime qu’on continue à se parler, à se " +
+              "soutenir et à chercher comment être heureux ensemble.",
+          ],
+          [
+            "Mon sourire préféré",
+            "Tu me rends heureux, parfois juste en étant toi. J’espère continuer à te faire " +
+              "sourire autant que tu le fais pour moi.",
+          ],
+          [
+            "Une chance dans ma vie",
+            "Tu es la meilleure petite amie que j’aie eue. Tu prends soin de moi, tu me " +
+              "rends heureux et tu m’aides à devenir une meilleure version de moi-même tout en me comblant.",
+          ],
+          [
+            "Une dernière petite énigme",
+            "Je ne suis pas encore arrivé, mais tu as déjà une place dans mes projets et " +
+              "mes envies. De quoi est-ce que je parle ?",
+          ],
+          [
+            "Mon avenir",
+            "Quand je pense à demain, je n’ai pas besoin de tout connaître : je sais que " +
+              "j’ai envie de continuer à le découvrir avec toi en me réveillant à tes côtés.",
+          ],
+          [
+            "Ce que je veux t’offrir",
+            "Je veux continuer à prendre soin de toi, te faire rire et construire avec toi " +
+              "une relation où tu te sens aimée, heureuse et combler.",
+          ],
+          [
+            "À garder pour le 26",
+            "Le calendrier se termine bientôt, mais notre histoire continue. Garde cette " +
+              "petite pensée pour le 26 décembre : j’ai hâte de fêter notre première année " +
+              "avec toi.",
+          ],
+          [
+            "Un an avec toi",
+            "Ma Sophie, le 26 décembre, ça fera un an qu’on s’est choisis. Je t’aime de " +
+              "tout mon cœur. Merci de me rendre heureux et de m’aider à devenir meilleur. " +
+              "J’ai envie de continuer à te voir sourire et à construire notre avenir, à " +
+              "notre manière.",
+          ],
+        ];
+        const DAY_COUNT = gifts.length;
+        const shortWeekday = new Intl.DateTimeFormat("fr-FR", { weekday: "short" });
+        const fullDateFormatter = new Intl.DateTimeFormat("fr-FR", {
+          weekday: "long",
+          day: "numeric",
+          month: "long",
+          year: "numeric",
+        });
+        const calendarYear = new Date().getFullYear();
+        const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+        const grid = document.getElementById("calendar");
+        const progress = document.getElementById("progress");
+        const timer = document.getElementById("timer");
+        const reward = document.getElementById("reward");
+        let state = readState();
+        const openedDays = new Set(state.opened);
+        let cooldownExpired = remaining() === 0;
+        const WELCOME_KEY = "avent-calendar-welcome-v1";
+        const welcomeOverlay = document.getElementById("welcome-overlay");
+        const openWelcomeButton = document.getElementById("open-welcome");
+        const welcomeTitle = document.getElementById("welcome-title");
+        const main = document.querySelector("main");
+        const welcomeActive =
+          document.documentElement.classList.contains("show-welcome") && state.opened.length === 0;
+
+        if (welcomeActive) {
+          main.inert = true;
+          welcomeTitle.focus({ preventScroll: true });
+        } else {
+          document.documentElement.classList.remove("show-welcome");
+        }
+
+        openWelcomeButton.addEventListener("click", () => {
+          if (!welcomeActive || welcomeOverlay.classList.contains("is-opening")) return;
+          welcomeOverlay.classList.add("is-opening");
+          openWelcomeButton.classList.add("is-opening");
+
+          window.setTimeout(
+            () => {
+              document.documentElement.classList.remove("show-welcome");
+              main.inert = false;
+              try {
+                localStorage.setItem(WELCOME_KEY, "true");
+              } catch {}
+              grid.querySelector(".door:not(:disabled)")?.focus({ preventScroll: true });
+            },
+            reducedMotion.matches ? 0 : 2000,
+          );
+        });
+
+        function readState() {
+          try {
+            const data = JSON.parse(localStorage.getItem(KEY) || "{}");
+            const opened = Array.isArray(data.opened)
+              ? data.opened.filter((n) => Number.isInteger(n) && n >= 1 && n <= DAY_COUNT)
+              : [];
+            return {
+              opened: [...new Set(opened)].sort((a, b) => a - b),
+              lastOpenedAt: Number.isFinite(data.lastOpenedAt) ? data.lastOpenedAt : null,
+            };
+          } catch {
+            return { opened: [], lastOpenedAt: null };
+          }
+        }
+
+        function saveState() {
+          try {
+            localStorage.setItem(KEY, JSON.stringify(state));
+          } catch {
+            // Keep the calendar usable if browser storage is unavailable.
+          }
+        }
+
+        function nextDoor() {
+          for (let n = 1; n <= DAY_COUNT; n++) {
+            if (!openedDays.has(n)) return n;
+          }
+          return null;
+        }
+
+        function remaining() {
+          return state.lastOpenedAt ? Math.max(0, state.lastOpenedAt + COOLDOWN - Date.now()) : 0;
+        }
+
+        function timeLabel(ms) {
+          if (ms <= 0) return "La prochaine case est prête";
+          const total = Math.ceil(ms / 1000);
+          const h = Math.floor(total / 3600);
+          const m = Math.floor((total % 3600) / 60);
+          const s = total % 60;
+          return `Prochaine case dans ${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+        }
+
+        function render() {
+          const next = nextDoor();
+          const wait = remaining();
+          progress.textContent = `${state.opened.length} / ${DAY_COUNT}`;
+          timer.textContent =
+            next === null
+              ? "Toutes les surprises sont ouvertes 🎄"
+              : state.opened.length === 0
+                ? "La première case t’attend"
+                : timeLabel(wait);
+
+          const fragment = document.createDocumentFragment();
+          for (let n = 1; n <= DAY_COUNT; n++) {
+            const isOpen = openedDays.has(n);
+            const canOpen = n === next && wait === 0;
+            const button = document.createElement("button");
+            const date = new Date(calendarYear, 11, n);
+            const dateLabel = `${shortWeekday.format(date)} ${n} déc.`;
+            const fullDate = fullDateFormatter.format(date);
+
+            button.type = "button";
+            button.dataset.day = String(n);
+            button.className = `door${isOpen ? " opened" : canOpen ? " next" : " locked"}`;
+            button.disabled = !isOpen && !canOpen;
+            button.setAttribute(
+              "aria-label",
+              isOpen
+                ? `Case ${n}, ${fullDate}, déjà ouverte. Voir la surprise.`
+                : canOpen
+                  ? `Ouvrir la case ${n}, ${fullDate}`
+                  : `Case ${n}, ${fullDate}, verrouillée`,
+            );
+            const statusLabel = isOpen ? "découverte" : canOpen ? "ouvrir" : "verrouillée";
+            button.innerHTML =
+              `<span class="number">${String(n).padStart(2, "0")}</span>` +
+              `<small class="date">${dateLabel}</small>` +
+              `<small class="status">${statusLabel}</small>`;
+            fragment.append(button);
+          }
+          grid.replaceChildren(fragment);
+        }
+
+        grid.addEventListener("click", (event) => {
+          const button = event.target.closest("button.door");
+          if (!button) return;
+          const day = Number(button.dataset.day);
+          if (openedDays.has(day)) showGift(day);
+          else openDoor(day);
+        });
+
+        function showGift(n) {
+          const [title, text] = gifts[n - 1];
+          document.getElementById("reward-label").textContent =
+            `Ta surprise · case ${String(n).padStart(2, "0")}`;
+          document.getElementById("reward-title").textContent = title;
+          document.getElementById("reward-text").textContent = text;
+          const openedDoor = grid.children[n - 1];
+          if (openedDoor) {
+            window.clearTimeout(openedDoor.revealTimer);
+            openedDoor.classList.remove("reveal");
+            void openedDoor.offsetWidth;
+            openedDoor.classList.add("reveal");
+            openedDoor.revealTimer = window.setTimeout(
+              () => openedDoor.classList.remove("reveal"),
+              2600,
+            );
+          }
+          reward.classList.remove("show");
+          void reward.offsetWidth;
+          reward.classList.add("show");
+          reward.scrollIntoView({
+            behavior: reducedMotion.matches ? "auto" : "smooth",
+            block: "nearest",
+          });
+        }
+
+        function openDoor(n) {
+          if (n !== nextDoor() || remaining() > 0) return;
+          state.opened.push(n);
+          openedDays.add(n);
+          state.lastOpenedAt = Date.now();
+          cooldownExpired = false;
+          saveState();
+          render();
+          showGift(n);
+        }
+
+        function startSnowfall() {
+          const layer = document.querySelector(".snowfall");
+          if (!layer || reducedMotion.matches) return;
+
+          function flurry() {
+            if (document.hidden) {
+              window.setTimeout(flurry, 5000);
+              return;
+            }
+            const count = 18 + Math.floor(Math.random() * 6);
+            for (let i = 0; i < count; i++) {
+              const flake = document.createElement("span");
+              const duration = 6000 + Math.random() * 2500;
+              flake.className = "snowflake";
+              flake.textContent = "❄";
+              flake.style.left = `${45 + Math.random() * Math.max(0, window.innerWidth - 106)}px`;
+              flake.style.setProperty("--drift", `${Math.round(Math.random() * 90 - 45)}px`);
+              flake.style.setProperty("--fall-time", `${duration}ms`);
+              flake.style.setProperty("--flake-size", `${10 + Math.random() * 6}px`);
+              flake.style.setProperty(
+                "--flake-opacity",
+                `${(0.34 + Math.random() * 0.22).toFixed(2)}`,
+              );
+              flake.style.animationDelay = `${Math.random() * 1200}ms`;
+              layer.append(flake);
+              window.setTimeout(() => flake.remove(), duration + 1400);
+            }
+            window.setTimeout(flurry, 8000 + Math.random() * 4000);
+          }
+
+          window.setTimeout(flurry, 1600);
+        }
+
+        startSnowfall();
+        render();
+        window.setInterval(() => {
+          if (nextDoor() === null || !state.lastOpenedAt) return;
+          const ms = remaining();
+          timer.textContent = timeLabel(ms);
+          if (ms === 0 && !cooldownExpired) {
+            cooldownExpired = true;
+            render();
+          }
+        }, 1000);
+      })();
+    </script>
+  </body>
+</html>
